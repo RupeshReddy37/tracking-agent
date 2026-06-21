@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 public class ActivityProcessor {
 
     public ActivityStatus process(long idleSeconds, ActivityStatus currentStatus) {
-        ActivityStatus newStatus = idleSeconds >= 60 ? ActivityStatus.IDLE : ActivityStatus.ACTIVE;
+        ActivityStatus newStatus = idleSeconds >= 200 ? ActivityStatus.IDLE : ActivityStatus.ACTIVE;
         if (currentStatus != null && currentStatus.equals(newStatus)) {
             return currentStatus;
         }

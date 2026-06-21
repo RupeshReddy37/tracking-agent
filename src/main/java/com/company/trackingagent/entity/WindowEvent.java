@@ -27,4 +27,7 @@ public class WindowEvent {
     @Column(name = "ended_at")
     @Convert(converter = LocalDateTimeConverter.class)
     private LocalDateTime endedAt;
+
+    @Column(nullable = false)
+    private boolean synced;
 }

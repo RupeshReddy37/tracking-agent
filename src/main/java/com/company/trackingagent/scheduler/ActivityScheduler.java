@@ -1,6 +1,6 @@
 package com.company.trackingagent.scheduler;
 
-import com.company.trackingagent.scheduler.ActivityMonitor;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

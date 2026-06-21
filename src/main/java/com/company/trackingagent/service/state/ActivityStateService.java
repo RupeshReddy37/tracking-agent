@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.company.trackingagent.model.ActivityState;
 import com.company.trackingagent.model.ActivityStatus;
+import com.company.trackingagent.service.persistence.ActivityEventService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ActivityStateService {
 
     private final ActivityState activityState;
+    private final ActivityEventService activityEventService;
 
     public void changeStatus(ActivityStatus newStatus) {
 
@@ -29,5 +31,8 @@ public class ActivityStateService {
         activityState.setStatusChangedAt(LocalDateTime.now());
 
         log.info("STATE CHANGED : {} -> {}", oldStatus, newStatus);
+
+        // Save activity session to database
+        activityEventService.switchStatus(newStatus);
     }
 }

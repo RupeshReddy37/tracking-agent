@@ -1,6 +1,6 @@
 package com.company.trackingagent.processor;
 
-import com.company.trackingagent.model.ActivityStatus;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

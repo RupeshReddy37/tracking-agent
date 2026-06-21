@@ -5,3 +5,5 @@ databaseChangeLog:
       file: db/changelog/002-create-sync-table.yaml
   - include:
       file: db/changelog/003-add-indexes-and-synced-column.yaml
+  - include:
+        file: db/changelog/004-create-activity-event-table.yaml

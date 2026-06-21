@@ -21,45 +21,72 @@ public class AgentStateManager {
     private final ActivityStateService activityStateService;
     private final WindowProcessor windowProcessor;
     private final ActivityProcessor activityProcessor;
+
     private AgentState agentState = new AgentState();
 
     public void update(String activeWindowTitle, long idleSeconds) {
+
         // Process window change
-        WindowChangeResult windowResult = windowProcessor.process(agentState.getCurrentWindow(), activeWindowTitle);
+        WindowChangeResult windowResult = windowProcessor.process(
+                agentState.getCurrentWindow(),
+                activeWindowTitle);
+
         boolean windowChanged = windowResult.isChanged();
         String newWindow = windowResult.getNewWindow();
 
         // Process activity status change
-        ActivityStatus newActivityStatus = activityProcessor.process(idleSeconds, agentState.getCurrentActivityStatus());
-        boolean activityChanged = !newActivityStatus.equals(agentState.getCurrentActivityStatus());
+        ActivityStatus newActivityStatus = activityProcessor.process(
+                idleSeconds,
+                agentState.getCurrentActivityStatus());
 
-        // Update state and services if changed
+        boolean activityChanged = !newActivityStatus.equals(
+                agentState.getCurrentActivityStatus());
+
+        // Window tracking
         if (windowChanged) {
+
             windowStateService.updateWindow(newWindow);
-            log.info("WINDOW CHANGED : {} -> {}", agentState.getCurrentWindow(), newWindow);
+
+            log.info(
+                    "WINDOW CHANGED : {} -> {}",
+                    agentState.getCurrentWindow(),
+                    newWindow);
+
             agentState.setCurrentWindow(newWindow);
         }
 
+        // Activity tracking
         if (activityChanged) {
+
             activityStateService.changeStatus(newActivityStatus);
-            log.info("ACTIVITY STATUS CHANGED : {} -> {}", agentState.getCurrentActivityStatus(), newActivityStatus);
+
+            log.info(
+                    "ACTIVITY STATUS CHANGED : {} -> {}",
+                    agentState.getCurrentActivityStatus(),
+                    newActivityStatus);
+
             agentState.setCurrentActivityStatus(newActivityStatus);
-        }
 
-        // Update idle status (derived from idleSeconds)
-        boolean currentIdleStatus = idleSeconds >= 60;
-        if (currentIdleStatus != agentState.isCurrentIdleStatus()) {
-            agentState.setCurrentIdleStatus(currentIdleStatus);
-        }
-
-        // Update session start time if window changed or if activity became active
-        if (windowChanged || (activityChanged && newActivityStatus == ActivityStatus.ACTIVE)) {
+            // Activity session start time should change ONLY when
+            // activity status changes (ACTIVE <-> IDLE)
             agentState.setSessionStartTime(LocalDateTime.now());
-            log.info("New session started at {}", agentState.getSessionStartTime());
+
+            log.info(
+                    "Activity session started at {}",
+                    agentState.getSessionStartTime());
+        }
+
+        // Derived idle flag
+        boolean currentIdleStatus = idleSeconds >= 60;
+
+        if (currentIdleStatus != agentState.isCurrentIdleStatus()) {
+
+            agentState.setCurrentIdleStatus(currentIdleStatus);
         }
     }
 
     public AgentState getAgentState() {
+
         return agentState;
     }
 }
