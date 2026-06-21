@@ -1,6 +1,6 @@
 package com.company.trackingagent.scheduler;
 
-import com.company.trackingagent.monitor.ActivityMonitor;
+import com.company.trackingagent.scheduler.ActivityMonitor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,7 +13,7 @@ public class ActivityScheduler {
 
     private final ActivityMonitor activityMonitor;
 
-    @Scheduled(fixedRate = 5000)
+    @Scheduled(initialDelay = 10000, fixedDelay = 5000)
     public void execute() {
 
         log.info("Activity Scheduler Triggered");

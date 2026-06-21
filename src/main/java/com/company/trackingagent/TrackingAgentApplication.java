@@ -3,9 +3,11 @@ package com.company.trackingagent;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import org.springframework.scheduling.annotation.EnableScheduling;
 import com.company.trackingagent.service.TrackerService;
 import org.springframework.boot.CommandLineRunner;
 
+@EnableScheduling
 @SpringBootApplication
 public class TrackingAgentApplication implements CommandLineRunner {
 

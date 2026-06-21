@@ -1,0 +1,30 @@
+package com.company.trackingagent.entity;
+
+import com.company.trackingagent.converter.LocalDateTimeConverter;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+
+@Getter
+@Setter
+@Entity
+@Table(name = "window_event")
+public class WindowEvent {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "window_title", nullable = false)
+    private String windowTitle;
+
+    @Column(name = "started_at", nullable = false)
+    @Convert(converter = LocalDateTimeConverter.class)
+    private LocalDateTime startedAt;
+
+    @Column(name = "ended_at")
+    @Convert(converter = LocalDateTimeConverter.class)
+    private LocalDateTime endedAt;
+}

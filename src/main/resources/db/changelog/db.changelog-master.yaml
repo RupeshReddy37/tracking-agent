@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/001-create-window-event-table.yaml
+  - include:
+      file: db/changelog/002-create-sync-table.yaml
+  - include:
+      file: db/changelog/003-add-indexes-and-synced-column.yaml
