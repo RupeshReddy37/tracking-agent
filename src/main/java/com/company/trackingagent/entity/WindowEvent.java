@@ -20,6 +20,15 @@ public class WindowEvent {
     @Column(name = "window_title", nullable = false)
     private String windowTitle;
 
+    @Column(name = "process_name")
+    private String processName;
+
+    @Column(name = "application_name")
+    private String applicationName;
+
+    @Column(name = "document_title")
+    private String documentTitle;
+
     @Column(name = "started_at", nullable = false)
     @Convert(converter = LocalDateTimeConverter.class)
     private LocalDateTime startedAt;

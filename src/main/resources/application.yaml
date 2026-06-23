@@ -21,3 +21,13 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.community.dialect.SQLiteDialect
+
+tracking:
+  server-url: ${TRACKING_SERVER_URL:http://localhost:8080}
+  employee-code: ${TRACKING_EMPLOYEE_CODE:}
+  agent-version: ${TRACKING_AGENT_VERSION:1.0.0}
+  sync:
+    enabled: ${TRACKING_SYNC_ENABLED:true}
+    batch-size: ${TRACKING_SYNC_BATCH_SIZE:100}
+  activity:
+    idle-threshold-seconds: ${TRACKING_IDLE_THRESHOLD_SECONDS:300}

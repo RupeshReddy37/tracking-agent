@@ -1,6 +1,7 @@
 package com.company.trackingagent.state;
 
 import com.company.trackingagent.model.ActivityStatus;
+import com.company.trackingagent.model.ActiveWindowInfo;
 import com.company.trackingagent.processor.ActivityProcessor;
 import com.company.trackingagent.processor.WindowProcessor;
 import com.company.trackingagent.processor.WindowProcessor.WindowChangeResult;
@@ -11,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @Slf4j
 @Component
@@ -24,15 +26,15 @@ public class AgentStateManager {
 
     private AgentState agentState = new AgentState();
 
-    public void update(String activeWindowTitle, long idleSeconds) {
+    public void update(ActiveWindowInfo activeWindow, long idleSeconds) {
 
         // Process window change
         WindowChangeResult windowResult = windowProcessor.process(
                 agentState.getCurrentWindow(),
-                activeWindowTitle);
+                activeWindow);
 
         boolean windowChanged = windowResult.isChanged();
-        String newWindow = windowResult.getNewWindow();
+        ActiveWindowInfo newWindow = windowResult.getNewWindow();
 
         // Process activity status change
         ActivityStatus newActivityStatus = activityProcessor.process(
@@ -50,15 +52,22 @@ public class AgentStateManager {
             log.info(
                     "WINDOW CHANGED : {} -> {}",
                     agentState.getCurrentWindow(),
-                    newWindow);
+                    newWindow.getWindowTitle());
 
-            agentState.setCurrentWindow(newWindow);
+            agentState.setCurrentWindow(newWindow.identity());
         }
 
         // Activity tracking
         if (activityChanged) {
 
-            activityStateService.changeStatus(newActivityStatus);
+            LocalDateTime transitionStartedAt =
+                    resolveActivityTransitionStart(
+                            newActivityStatus,
+                            idleSeconds);
+
+            activityStateService.changeStatus(
+                    newActivityStatus,
+                    transitionStartedAt);
 
             log.info(
                     "ACTIVITY STATUS CHANGED : {} -> {}",
@@ -69,7 +78,7 @@ public class AgentStateManager {
 
             // Activity session start time should change ONLY when
             // activity status changes (ACTIVE <-> IDLE)
-            agentState.setSessionStartTime(LocalDateTime.now());
+            agentState.setSessionStartTime(transitionStartedAt);
 
             log.info(
                     "Activity session started at {}",
@@ -77,7 +86,7 @@ public class AgentStateManager {
         }
 
         // Derived idle flag
-        boolean currentIdleStatus = idleSeconds >= 60;
+        boolean currentIdleStatus = newActivityStatus == ActivityStatus.IDLE;
 
         if (currentIdleStatus != agentState.isCurrentIdleStatus()) {
 
@@ -88,5 +97,18 @@ public class AgentStateManager {
     public AgentState getAgentState() {
 
         return agentState;
+    }
+
+    private LocalDateTime resolveActivityTransitionStart(
+            ActivityStatus newActivityStatus,
+            long idleSeconds) {
+
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+
+        if (newActivityStatus == ActivityStatus.IDLE) {
+            return now.minusSeconds(idleSeconds);
+        }
+
+        return now;
     }
 }

@@ -7,3 +7,7 @@ databaseChangeLog:
       file: db/changelog/003-add-indexes-and-synced-column.yaml
   - include:
         file: db/changelog/004-create-activity-event-table.yaml
+  - include:
+      file: db/changelog/005-create-agent-device-state-table.yaml
+  - include:
+      file: db/changelog/006-add-window-metadata.yaml

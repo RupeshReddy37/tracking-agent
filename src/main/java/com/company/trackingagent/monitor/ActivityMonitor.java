@@ -1,7 +1,8 @@
-package com.company.trackingagent.scheduler;
+package com.company.trackingagent.monitor;
 
 import com.company.trackingagent.collector.IdleCollector;
 import com.company.trackingagent.collector.WindowCollector;
+import com.company.trackingagent.model.ActiveWindowInfo;
 import com.company.trackingagent.state.AgentState;
 import com.company.trackingagent.state.AgentStateManager;
 import lombok.RequiredArgsConstructor;
@@ -19,9 +20,9 @@ public class ActivityMonitor {
 
     public void monitor() {
 
-        String activeWindow = windowCollector.collect();
+        ActiveWindowInfo activeWindow = windowCollector.collect();
         long idleSeconds = idleCollector.collect();
-        log.info("RAW WINDOW : {}", activeWindow);
+        log.info("RAW WINDOW : {}", activeWindow.getWindowTitle());
 
         agentStateManager.update(activeWindow, idleSeconds);
 

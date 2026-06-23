@@ -19,7 +19,9 @@ public class ActivityStateService {
     private final ActivityState activityState;
     private final ActivityEventService activityEventService;
 
-    public void changeStatus(ActivityStatus newStatus) {
+    public void changeStatus(
+            ActivityStatus newStatus,
+            LocalDateTime transitionStartedAt) {
 
         if (activityState.getCurrentStatus() == newStatus) {
             return;
@@ -28,11 +30,13 @@ public class ActivityStateService {
         ActivityStatus oldStatus = activityState.getCurrentStatus();
 
         activityState.setCurrentStatus(newStatus);
-        activityState.setStatusChangedAt(LocalDateTime.now());
+        activityState.setStatusChangedAt(transitionStartedAt);
 
         log.info("STATE CHANGED : {} -> {}", oldStatus, newStatus);
 
         // Save activity session to database
-        activityEventService.switchStatus(newStatus);
+        activityEventService.switchStatus(
+                newStatus,
+                transitionStartedAt);
     }
 }

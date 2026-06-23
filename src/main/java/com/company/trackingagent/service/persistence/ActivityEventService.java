@@ -1,6 +1,7 @@
 package com.company.trackingagent.service.persistence;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ActivityEventService {
 
     private final ActivityEventRepository activityEventRepository;
+    // private final SyncQueueService syncQueueService;
 
     public Optional<ActivityEvent> getCurrentOpenSession() {
 
@@ -26,6 +28,10 @@ public class ActivityEventService {
     }
 
     public void closeCurrentSession() {
+        closeCurrentSession(LocalDateTime.now(ZoneOffset.UTC));
+    }
+
+    public void closeCurrentSession(LocalDateTime endedAt) {
 
         Optional<ActivityEvent> currentSession =
                 getCurrentOpenSession();
@@ -39,7 +45,11 @@ public class ActivityEventService {
 
         ActivityEvent event = currentSession.get();
 
-        event.setEndedAt(LocalDateTime.now());
+        if (endedAt.isBefore(event.getStartedAt())) {
+            endedAt = event.getStartedAt();
+        }
+
+        event.setEndedAt(endedAt);
 
         activityEventRepository.save(event);
 
@@ -51,6 +61,14 @@ public class ActivityEventService {
     }
 
     public ActivityEvent startNewSession(ActivityStatus status) {
+        return startNewSession(
+                status,
+                LocalDateTime.now(ZoneOffset.UTC));
+    }
+
+    public ActivityEvent startNewSession(
+            ActivityStatus status,
+            LocalDateTime startedAt) {
 
         log.info("CREATING ACTIVITY SESSION : {}", status);
 
@@ -58,31 +76,31 @@ public class ActivityEventService {
 
         event.setStatus(status.name());
 
-        event.setStartedAt(LocalDateTime.now());
+        event.setStartedAt(startedAt);
 
         event.setEndedAt(null);
 
         event.setSynced(false);
 
-        ActivityEvent savedEvent =
-                activityEventRepository.save(event);
+        ActivityEvent savedEvent = activityEventRepository.save(event);
 
-        log.info(
-                "ACTIVITY SESSION SAVED : id={} status={}",
-                savedEvent.getId(),
-                savedEvent.getStatus());
+        // syncQueueService.enqueueActivity(savedEvent.getId());
+
+        log.info("ACTIVITY SESSION SAVED : id={} status={}", savedEvent.getId(), savedEvent.getStatus());
 
         return savedEvent;
 
     }
 
-    public void switchStatus(ActivityStatus status) {
+    public void switchStatus(
+            ActivityStatus status,
+            LocalDateTime transitionStartedAt) {
 
         log.info("SWITCHING ACTIVITY STATUS TO : {}", status);
 
-        closeCurrentSession();
+        closeCurrentSession(transitionStartedAt);
 
-        startNewSession(status);
+        startNewSession(status, transitionStartedAt);
 
     }
 
@@ -95,13 +113,12 @@ public class ActivityEventService {
 
             ActivityEvent event = currentSession.get();
 
-            event.setEndedAt(LocalDateTime.now());
+            event.setEndedAt(LocalDateTime.now(ZoneOffset.UTC));
 
             activityEventRepository.save(event);
 
-            log.info(
-                    "STALE ACTIVITY SESSION RECOVERED : {}",
-                    event.getStatus());
+            log.info("STALE ACTIVITY SESSION RECOVERED : {}", event.getStatus());
+            
         }
     }
 }
