@@ -25,123 +25,117 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class SyncProcessor {
 
-    private final TrackingProperties trackingProperties;
-    private final AgentDeviceStateService agentDeviceStateService;
-    private final AgentHttpClient agentHttpClient;
-    private final WindowEventRepository windowEventRepository;
-    private final ActivityEventRepository activityEventRepository;
+        private final TrackingProperties trackingProperties;
+        private final AgentDeviceStateService agentDeviceStateService;
+        private final AgentHttpClient agentHttpClient;
+        private final WindowEventRepository windowEventRepository;
+        private final ActivityEventRepository activityEventRepository;
 
-    @Transactional
-    public void process() {
+        @Transactional
+        public void process() {
 
-        if (!trackingProperties.getSync().isEnabled()) {
-            log.debug("Agent sync is disabled");
-            return;
+                if (!trackingProperties.getSync().isEnabled()) {
+                        log.debug("Agent sync is disabled");
+                        return;
+                }
+
+                int batchSize = Math.max(
+                                1,
+                                trackingProperties.getSync().getBatchSize());
+
+                List<WindowEvent> windowEvents = windowEventRepository
+                                .findBySyncedFalseAndEndedAtIsNotNullOrderByIdAsc(
+                                                PageRequest.of(0, batchSize));
+
+                List<ActivityEvent> activityEvents = activityEventRepository
+                                .findBySyncedFalseAndEndedAtIsNotNullOrderByIdAsc(
+                                                PageRequest.of(0, batchSize));
+
+                if (windowEvents.isEmpty() && activityEvents.isEmpty()) {
+                        log.debug("No closed events pending sync");
+                        return;
+                }
+
+                try {
+                        AgentDeviceState state = agentDeviceStateService.ensureRegistered();
+
+                        AgentSyncRequest request = new AgentSyncRequest();
+
+                        request.setDeviceId(state.getServerDeviceId());
+                        request.setWindowEvents(toWindowItems(windowEvents));
+                        request.setActivityEvents(toActivityItems(activityEvents));
+
+                        AgentSyncResponse response = agentHttpClient.sync(request);
+
+                        if (!Boolean.TRUE.equals(response.getSuccess())) {
+                                throw new IllegalStateException(
+                                                "Server rejected sync: "
+                                                                + response.getMessage());
+                        }
+
+                        markSynced(windowEvents, activityEvents);
+                        agentDeviceStateService.markSyncCompleted(state);
+
+                        log.info("Sync completed. window received={} saved={}, activity received={} saved={}",
+                                        response.getReceivedWindowEvents(),
+                                        response.getSavedWindowEvents(),
+                                        response.getReceivedActivityEvents(),
+                                        response.getSavedActivityEvents());
+                } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(
+                                        "Interrupted during agent sync",
+                                        exception);
+                } catch (Exception exception) {
+                        log.warn("Agent sync failed: {}", exception.getMessage());
+                }
         }
 
-        int batchSize = Math.max(
-                1,
-                trackingProperties.getSync().getBatchSize());
+        private List<WindowEventSyncItem> toWindowItems(
+                        List<WindowEvent> events) {
 
-        List<WindowEvent> windowEvents =
-                windowEventRepository
-                        .findBySyncedFalseAndEndedAtIsNotNullOrderByIdAsc(
-                                PageRequest.of(0, batchSize));
+                return events.stream()
+                                .map(event -> {
+                                        WindowEventSyncItem item = new WindowEventSyncItem();
 
-        List<ActivityEvent> activityEvents =
-                activityEventRepository
-                        .findBySyncedFalseAndEndedAtIsNotNullOrderByIdAsc(
-                                PageRequest.of(0, batchSize));
+                                        item.setAgentEventId(event.getId());
+                                        item.setWindowTitle(event.getWindowTitle());
+                                        item.setProcessName(event.getProcessName());
+                                        item.setApplicationName(event.getApplicationName());
+                                        item.setDocumentTitle(event.getDocumentTitle());
+                                        item.setStartedAt(event.getStartedAt());
+                                        item.setEndedAt(event.getEndedAt());
 
-        if (windowEvents.isEmpty() && activityEvents.isEmpty()) {
-            log.debug("No closed events pending sync");
-            return;
+                                        return item;
+                                })
+                                .toList();
         }
 
-        try {
-            AgentDeviceState state =
-                    agentDeviceStateService.ensureRegistered();
+        private List<ActivityEventSyncItem> toActivityItems(
+                        List<ActivityEvent> events) {
 
-            AgentSyncRequest request = new AgentSyncRequest();
+                return events.stream()
+                                .map(event -> {
+                                        ActivityEventSyncItem item = new ActivityEventSyncItem();
 
-            request.setDeviceId(state.getServerDeviceId());
-            request.setWindowEvents(toWindowItems(windowEvents));
-            request.setActivityEvents(toActivityItems(activityEvents));
+                                        item.setAgentEventId(event.getId());
+                                        item.setStatus(event.getStatus());
+                                        item.setStartedAt(event.getStartedAt());
+                                        item.setEndedAt(event.getEndedAt());
 
-            AgentSyncResponse response = agentHttpClient.sync(request);
-
-            if (!Boolean.TRUE.equals(response.getSuccess())) {
-                throw new IllegalStateException(
-                        "Server rejected sync: "
-                                + response.getMessage());
-            }
-
-            markSynced(windowEvents, activityEvents);
-            agentDeviceStateService.markSyncCompleted(state);
-
-            log.info(
-                    "Sync completed. window received={} saved={}, activity received={} saved={}",
-                    response.getReceivedWindowEvents(),
-                    response.getSavedWindowEvents(),
-                    response.getReceivedActivityEvents(),
-                    response.getSavedActivityEvents());
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException(
-                    "Interrupted during agent sync",
-                    exception);
-        } catch (Exception exception) {
-            log.warn("Agent sync failed: {}", exception.getMessage());
+                                        return item;
+                                })
+                                .toList();
         }
-    }
 
-    private List<WindowEventSyncItem> toWindowItems(
-            List<WindowEvent> events) {
+        private void markSynced(
+                        List<WindowEvent> windowEvents,
+                        List<ActivityEvent> activityEvents) {
 
-        return events.stream()
-                .map(event -> {
-                    WindowEventSyncItem item =
-                            new WindowEventSyncItem();
+                windowEvents.forEach(event -> event.setSynced(true));
+                activityEvents.forEach(event -> event.setSynced(true));
 
-                    item.setAgentEventId(event.getId());
-                    item.setWindowTitle(event.getWindowTitle());
-                    item.setProcessName(event.getProcessName());
-                    item.setApplicationName(event.getApplicationName());
-                    item.setDocumentTitle(event.getDocumentTitle());
-                    item.setStartedAt(event.getStartedAt());
-                    item.setEndedAt(event.getEndedAt());
-
-                    return item;
-                })
-                .toList();
-    }
-
-    private List<ActivityEventSyncItem> toActivityItems(
-            List<ActivityEvent> events) {
-
-        return events.stream()
-                .map(event -> {
-                    ActivityEventSyncItem item =
-                            new ActivityEventSyncItem();
-
-                    item.setAgentEventId(event.getId());
-                    item.setStatus(event.getStatus());
-                    item.setStartedAt(event.getStartedAt());
-                    item.setEndedAt(event.getEndedAt());
-
-                    return item;
-                })
-                .toList();
-    }
-
-    private void markSynced(
-            List<WindowEvent> windowEvents,
-            List<ActivityEvent> activityEvents) {
-
-        windowEvents.forEach(event -> event.setSynced(true));
-        activityEvents.forEach(event -> event.setSynced(true));
-
-        windowEventRepository.saveAll(windowEvents);
-        activityEventRepository.saveAll(activityEvents);
-    }
+                windowEventRepository.saveAll(windowEvents);
+                activityEventRepository.saveAll(activityEvents);
+        }
 }

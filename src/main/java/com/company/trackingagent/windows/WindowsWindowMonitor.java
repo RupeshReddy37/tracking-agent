@@ -36,7 +36,7 @@ public class WindowsWindowMonitor {
         info.setWindowTitle(windowTitle);
         info.setProcessName(processName);
         info.setApplicationName(resolveApplicationName(processName, windowTitle));
-        info.setDocumentTitle(resolveDocumentTitle(windowTitle, info.getApplicationName()));
+        info.setDocumentTitle(resolveDocumentTitle(windowTitle, info.getApplicationName(), processName));
 
         return info;
     }
@@ -103,7 +103,8 @@ public class WindowsWindowMonitor {
 
     private String resolveDocumentTitle(
             String windowTitle,
-            String applicationName) {
+            String applicationName,
+            String processName) {
 
         if (windowTitle == null || windowTitle.isBlank()) {
             return null;
@@ -121,7 +122,69 @@ public class WindowsWindowMonitor {
                     windowTitle.length() - suffix.length());
         }
 
+        String browserTitle = stripBrowserSuffix(windowTitle, applicationName, processName);
+        if (browserTitle != null) {
+            return browserTitle;
+        }
+
         return windowTitle;
+    }
+
+    private String stripBrowserSuffix(
+            String windowTitle,
+            String applicationName,
+            String processName) {
+
+        if (!isBrowserProcess(processName)) {
+            return null;
+        }
+
+        String[] parts = windowTitle.split(" - ");
+        if (parts.length < 2) {
+            return windowTitle;
+        }
+
+        int endExclusive = parts.length;
+        String lastPart = normalizeTitlePart(parts[endExclusive - 1]);
+        String normalizedApplication = normalizeTitlePart(applicationName);
+
+        if (!lastPart.equalsIgnoreCase(normalizedApplication)) {
+            return null;
+        }
+
+        endExclusive--;
+
+        if (endExclusive > 1 && isBrowserProfileName(parts[endExclusive - 1])) {
+            endExclusive--;
+        }
+
+        return String.join(" - ", java.util.Arrays.copyOfRange(parts, 0, endExclusive));
+    }
+
+    private boolean isBrowserProcess(String processName) {
+
+        if (processName == null) {
+            return false;
+        }
+
+        return switch (processName.toLowerCase()) {
+            case "msedge.exe", "chrome.exe", "firefox.exe" -> true;
+            default -> false;
+        };
+    }
+
+    private boolean isBrowserProfileName(String value) {
+
+        if (value == null) {
+            return false;
+        }
+
+        return normalizeTitlePart(value).matches("(?i)(personal|profile|default|work)(\\s+\\d+)?");
+    }
+
+    private String normalizeTitlePart(String value) {
+
+        return value == null ? "" : value.replaceAll("\\p{Cf}", "").trim();
     }
 
     private String stripExe(String processName) {

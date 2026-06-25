@@ -17,7 +17,7 @@ public class SyncScheduler {
 
     @Scheduled(
             initialDelay = 60000,
-            fixedDelay = 300000)
+            fixedDelay = 120000)
     public void execute() {
 
         log.info("SYNC SCHEDULER TRIGGERED");

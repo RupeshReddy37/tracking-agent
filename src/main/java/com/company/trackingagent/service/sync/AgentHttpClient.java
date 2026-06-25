@@ -22,66 +22,63 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AgentHttpClient {
 
-    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
+        private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
 
-    private final TrackingProperties trackingProperties;
-    private final ObjectMapper objectMapper;
+        private final TrackingProperties trackingProperties;
+        private final ObjectMapper objectMapper;
 
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(REQUEST_TIMEOUT)
-            .build();
+        private final HttpClient httpClient = HttpClient.newBuilder()
+                        .connectTimeout(REQUEST_TIMEOUT)
+                        .build();
 
-    public DeviceRegistrationResponse registerDevice(
-            DeviceRegistrationRequest request)
-            throws IOException, InterruptedException {
+        public DeviceRegistrationResponse registerDevice(
+                        DeviceRegistrationRequest request)
+                        throws IOException, InterruptedException {
 
-        return post(
-                "/api/v1/devices/register",
-                request,
-                DeviceRegistrationResponse.class);
-    }
-
-    public AgentSyncResponse sync(AgentSyncRequest request)
-            throws IOException, InterruptedException {
-
-        return post(
-                "/api/v1/sync",
-                request,
-                AgentSyncResponse.class);
-    }
-
-    private <T> T post(
-            String path,
-            Object requestBody,
-            Class<T> responseType)
-            throws IOException, InterruptedException {
-
-        String body = objectMapper.writeValueAsString(requestBody);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(baseUrl() + path))
-                .timeout(REQUEST_TIMEOUT)
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(
-                request,
-                HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() < 200 || response.statusCode() >= 300) {
-            throw new IllegalStateException(
-                    "Server returned HTTP " + response.statusCode()
-                            + " for " + path + ": " + response.body());
+                return post(
+                                "/api/v1/devices/register",
+                                request,
+                                DeviceRegistrationResponse.class);
         }
 
-        return objectMapper.readValue(response.body(), responseType);
-    }
+        public AgentSyncResponse sync(AgentSyncRequest request)
+                        throws IOException, InterruptedException {
 
-    private String baseUrl() {
+                return post("/api/v1/sync", request, AgentSyncResponse.class);
+        }
 
-        return trackingProperties.getServerUrl()
-                .replaceAll("/+$", "");
-    }
+        private <T> T post(
+                        String path,
+                        Object requestBody,
+                        Class<T> responseType)
+                        throws IOException, InterruptedException {
+
+                String body = objectMapper.writeValueAsString(requestBody);
+
+                HttpRequest request = HttpRequest.newBuilder()
+                                .uri(URI.create(baseUrl() + path))
+                                .timeout(REQUEST_TIMEOUT)
+                                .header("Content-Type", "application/json")
+                                .header("Accept", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(body))
+                                .build();
+
+                HttpResponse<String> response = httpClient.send(
+                                request,
+                                HttpResponse.BodyHandlers.ofString());
+
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                        throw new IllegalStateException(
+                                        "Server returned HTTP " + response.statusCode()
+                                                        + " for " + path + ": " + response.body());
+                }
+
+                return objectMapper.readValue(response.body(), responseType);
+        }
+
+        private String baseUrl() {
+
+                return trackingProperties.getServerUrl()
+                                .replaceAll("/+$", "");
+        }
 }

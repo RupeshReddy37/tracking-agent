@@ -78,9 +78,7 @@ public class AgentDeviceStateService {
             AgentDeviceState savedState =
                     agentDeviceStateRepository.save(state);
 
-            log.info(
-                    "Agent device registered with server device id {}",
-                    savedState.getServerDeviceId());
+            log.info("Agent device registered with server device id {}", savedState.getServerDeviceId());
 
             return savedState;
         } catch (InterruptedException exception) {
