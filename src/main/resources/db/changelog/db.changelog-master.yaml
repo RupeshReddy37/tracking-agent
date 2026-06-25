@@ -11,3 +11,5 @@ databaseChangeLog:
       file: db/changelog/005-create-agent-device-state-table.yaml
   - include:
       file: db/changelog/006-add-window-metadata.yaml
+  - include:
+      file: db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml

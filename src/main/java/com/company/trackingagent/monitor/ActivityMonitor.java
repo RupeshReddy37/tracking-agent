@@ -3,6 +3,9 @@ package com.company.trackingagent.monitor;
 import com.company.trackingagent.collector.IdleCollector;
 import com.company.trackingagent.collector.WindowCollector;
 import com.company.trackingagent.model.ActiveWindowInfo;
+import com.company.trackingagent.model.ActivityStatus;
+import com.company.trackingagent.service.persistence.ActivityEventService;
+import com.company.trackingagent.service.persistence.WindowEventService;
 import com.company.trackingagent.state.AgentState;
 import com.company.trackingagent.state.AgentStateManager;
 import lombok.RequiredArgsConstructor;
@@ -17,19 +20,30 @@ public class ActivityMonitor {
     private final AgentStateManager agentStateManager;
     private final WindowCollector windowCollector;
     private final IdleCollector idleCollector;
+    private final WindowEventService windowEventService;
+    private final ActivityEventService activityEventService;
 
     public void monitor() {
 
         ActiveWindowInfo activeWindow = windowCollector.collect();
         long idleSeconds = idleCollector.collect();
-        log.info("RAW WINDOW : {}", activeWindow.getWindowTitle());
+        log.debug("Active window observed: process={}",
+                activeWindow == null ? null : activeWindow.getProcessName());
 
         agentStateManager.update(activeWindow, idleSeconds);
 
         AgentState agentState = agentStateManager.getAgentState();
-        log.info("Current Status : {} | Changed At : {}", agentState.getCurrentActivityStatus(),
-                agentState.getSessionStartTime());
-        log.info("Windows Idle Time : {} seconds", idleSeconds);
+        ActivityStatus currentStatus = agentState.getCurrentActivityStatus() == null
+                ? ActivityStatus.ACTIVE
+                : agentState.getCurrentActivityStatus();
+
+        windowEventService.heartbeatAndRotateIfNeeded(activeWindow);
+        activityEventService.heartbeatAndRotateIfNeeded(currentStatus);
+
+        log.debug("Activity status={} changedAt={} idleSeconds={}",
+                currentStatus,
+                agentState.getSessionStartTime(),
+                idleSeconds);
 
     }
 }

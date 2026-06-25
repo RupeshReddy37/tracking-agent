@@ -23,11 +23,14 @@ spring:
         dialect: org.hibernate.community.dialect.SQLiteDialect
 
 tracking:
-  server-url: ${TRACKING_SERVER_URL:http://localhost:8080}
+  server-url: ${TRACKING_SERVER_URL:http://localhost:8081}
   employee-code: ${TRACKING_EMPLOYEE_CODE:}
   agent-version: ${TRACKING_AGENT_VERSION:1.0.0}
   sync:
     enabled: ${TRACKING_SYNC_ENABLED:true}
     batch-size: ${TRACKING_SYNC_BATCH_SIZE:100}
+    shutdown-timeout-seconds: ${TRACKING_SHUTDOWN_SYNC_TIMEOUT_SECONDS:20}
+    retention-days-after-sync: ${TRACKING_RETENTION_DAYS_AFTER_SYNC:4}
   activity:
     idle-threshold-seconds: ${TRACKING_IDLE_THRESHOLD_SECONDS:300}
+    long-session-max-seconds: ${TRACKING_LONG_SESSION_MAX_SECONDS:900}

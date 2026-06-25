@@ -1,10 +1,13 @@
 package com.company.trackingagent.service.sync;
 
 import java.util.List;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.company.trackingagent.config.TrackingProperties;
 import com.company.trackingagent.dto.ActivityEventSyncItem;
@@ -31,12 +34,11 @@ public class SyncProcessor {
         private final WindowEventRepository windowEventRepository;
         private final ActivityEventRepository activityEventRepository;
 
-        @Transactional
-        public void process() {
+        public boolean process() {
 
                 if (!trackingProperties.getSync().isEnabled()) {
                         log.debug("Agent sync is disabled");
-                        return;
+                        return false;
                 }
 
                 int batchSize = Math.max(
@@ -53,7 +55,7 @@ public class SyncProcessor {
 
                 if (windowEvents.isEmpty() && activityEvents.isEmpty()) {
                         log.debug("No closed events pending sync");
-                        return;
+                        return false;
                 }
 
                 try {
@@ -81,6 +83,7 @@ public class SyncProcessor {
                                         response.getSavedWindowEvents(),
                                         response.getReceivedActivityEvents(),
                                         response.getSavedActivityEvents());
+                        return true;
                 } catch (InterruptedException exception) {
                         Thread.currentThread().interrupt();
                         throw new IllegalStateException(
@@ -88,6 +91,20 @@ public class SyncProcessor {
                                         exception);
                 } catch (Exception exception) {
                         log.warn("Agent sync failed: {}", exception.getMessage());
+                        return false;
+                }
+        }
+
+        public void processUntilIdle(Duration maxDuration) {
+
+                Instant deadline = Instant.now().plus(maxDuration);
+
+                while (Instant.now().isBefore(deadline)) {
+                        boolean syncedBatch = process();
+
+                        if (!syncedBatch || Thread.currentThread().isInterrupted()) {
+                                return;
+                        }
                 }
         }
 
@@ -132,8 +149,12 @@ public class SyncProcessor {
                         List<WindowEvent> windowEvents,
                         List<ActivityEvent> activityEvents) {
 
+                LocalDateTime syncedAt = LocalDateTime.now(ZoneOffset.UTC);
+
                 windowEvents.forEach(event -> event.setSynced(true));
                 activityEvents.forEach(event -> event.setSynced(true));
+                windowEvents.forEach(event -> event.setSyncedAt(syncedAt));
+                activityEvents.forEach(event -> event.setSyncedAt(syncedAt));
 
                 windowEventRepository.saveAll(windowEvents);
                 activityEventRepository.saveAll(activityEvents);

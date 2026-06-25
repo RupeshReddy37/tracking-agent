@@ -18,13 +18,16 @@ public class WindowsIdleMonitor {
 
         lastInputInfo.cbSize = lastInputInfo.size();
 
-        User32.INSTANCE.GetLastInputInfo(lastInputInfo);
+        if (!User32.INSTANCE.GetLastInputInfo(lastInputInfo)) {
+            log.warn("Unable to read Windows idle time");
+            return 0;
+        }
 
         long idleMillis =
                 Kernel32.INSTANCE.GetTickCount64()
                         - lastInputInfo.dwTime;
 
-        log.info("Reading windows idle time");
+        log.debug("Read Windows idle time");
 
         return idleMillis / 1000;
     }

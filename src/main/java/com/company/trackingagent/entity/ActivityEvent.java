@@ -28,6 +28,14 @@ public class ActivityEvent {
     @Convert(converter = LocalDateTimeConverter.class)
     private LocalDateTime endedAt;
 
+    @Column(name = "last_observed_at")
+    @Convert(converter = LocalDateTimeConverter.class)
+    private LocalDateTime lastObservedAt;
+
     @Column(nullable = false)
     private boolean synced = false;
+
+    @Column(name = "synced_at")
+    @Convert(converter = LocalDateTimeConverter.class)
+    private LocalDateTime syncedAt;
 }

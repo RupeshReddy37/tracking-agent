@@ -18,7 +18,7 @@ public class ActivityScheduler {
     @Scheduled(initialDelay = 10000, fixedDelay = 5000)
     public void execute() {
 
-        log.info("Activity Scheduler Triggered");
+        log.debug("Activity scheduler triggered");
 
         activityMonitor.monitor();
 

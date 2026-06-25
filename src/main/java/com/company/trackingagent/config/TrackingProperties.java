@@ -27,6 +27,10 @@ public class TrackingProperties {
         private boolean enabled = true;
 
         private int batchSize = 100;
+
+        private long shutdownTimeoutSeconds = 20;
+
+        private long retentionDaysAfterSync = 4;
     }
 
     @Getter
@@ -34,5 +38,7 @@ public class TrackingProperties {
     public static class Activity {
 
         private long idleThresholdSeconds = 300;
+
+        private long longSessionMaxSeconds = 900;
     }
 }

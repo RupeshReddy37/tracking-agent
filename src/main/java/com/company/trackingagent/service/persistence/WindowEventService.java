@@ -1,11 +1,14 @@
 package com.company.trackingagent.service.persistence;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.company.trackingagent.config.TrackingProperties;
 import com.company.trackingagent.entity.WindowEvent;
 import com.company.trackingagent.model.ActiveWindowInfo;
 import com.company.trackingagent.repository.WindowEventRepository;
@@ -19,14 +22,16 @@ import lombok.extern.slf4j.Slf4j;
 public class WindowEventService {
 
     private final WindowEventRepository windowEventRepository;
-    // private final SyncQueueService syncQueueService;
+    private final TrackingProperties trackingProperties;
 
+    @Transactional(readOnly = true)
     public Optional<WindowEvent> getCurrentOpenSession() {
 
-        return windowEventRepository.findFirstByEndedAtIsNull();
+        return windowEventRepository.findFirstByEndedAtIsNullOrderByIdDesc();
 
     }
 
+    @Transactional
     public void closeCurrentSession() {
 
         Optional<WindowEvent> currentSession = getCurrentOpenSession();
@@ -37,19 +42,15 @@ public class WindowEventService {
 
         WindowEvent event = currentSession.get();
 
-        LocalDateTime endedAt = LocalDateTime.now(ZoneOffset.UTC);
-        if (endedAt.isBefore(event.getStartedAt())) {
-            endedAt = event.getStartedAt();
-        }
-
-        event.setEndedAt(endedAt);
+        event.setEndedAt(resolveSafeEndTime(event, LocalDateTime.now(ZoneOffset.UTC)));
 
         windowEventRepository.save(event);
 
-        log.info("WINDOW SESSION CLOSED : {}", event.getWindowTitle());
+        log.debug("Window session closed: id={} process={}", event.getId(), event.getProcessName());
 
     }
 
+    @Transactional
     public void closeStaleSession() {
 
         Optional<WindowEvent> currentSession = getCurrentOpenSession();
@@ -60,43 +61,98 @@ public class WindowEventService {
 
         WindowEvent event = currentSession.get();
 
-        LocalDateTime endedAt = LocalDateTime.now(ZoneOffset.UTC);
-        if (endedAt.isBefore(event.getStartedAt())) {
-            endedAt = event.getStartedAt();
-        }
-
-        event.setEndedAt(endedAt);
+        event.setEndedAt(resolveSafeEndTime(event, event.getLastObservedAt()));
 
         windowEventRepository.save(event);
 
-        log.info("STALE SESSION RECOVERED : {}", event.getWindowTitle());
+        log.info("Stale window session recovered using last observation: id={}", event.getId());
     }
 
+    @Transactional
     public WindowEvent startNewSession(ActiveWindowInfo activeWindow) {
 
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         WindowEvent event = new WindowEvent();
 
         event.setWindowTitle(activeWindow.getWindowTitle());
         event.setProcessName(activeWindow.getProcessName());
         event.setApplicationName(activeWindow.getApplicationName());
         event.setDocumentTitle(activeWindow.getDocumentTitle());
-        event.setStartedAt(LocalDateTime.now(ZoneOffset.UTC));
+        event.setStartedAt(now);
+        event.setLastObservedAt(now);
 
         WindowEvent savedEvent = windowEventRepository.save(event);
-        // syncQueueService.enqueueWindow(savedEvent.getId());
 
-        log.info("WINDOW SESSION STARTED : {}", activeWindow.getWindowTitle());
+        log.debug("Window session started: id={} process={}", savedEvent.getId(), activeWindow.getProcessName());
 
         return savedEvent;
 
     }
 
+    @Transactional
     public void switchWindow(ActiveWindowInfo activeWindow) {
 
         closeCurrentSession();
 
         startNewSession(activeWindow);
 
+    }
+
+    @Transactional
+    public void heartbeatAndRotateIfNeeded(ActiveWindowInfo activeWindow) {
+
+        Optional<WindowEvent> currentSession = getCurrentOpenSession();
+
+        if (currentSession.isEmpty()) {
+            if (hasUsableWindow(activeWindow)) {
+                startNewSession(activeWindow);
+            }
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        WindowEvent event = currentSession.get();
+        event.setLastObservedAt(now);
+        windowEventRepository.save(event);
+
+        long maxSeconds = Math.max(
+                60,
+                trackingProperties.getActivity().getLongSessionMaxSeconds());
+
+        if (Duration.between(event.getStartedAt(), now).getSeconds() >= maxSeconds
+                && hasUsableWindow(activeWindow)) {
+            event.setEndedAt(resolveSafeEndTime(event, now));
+            windowEventRepository.save(event);
+            startNewSession(activeWindow);
+        }
+    }
+
+    @Transactional
+    public long deleteSyncedBefore(LocalDateTime cutoff) {
+
+        return windowEventRepository.deleteBySyncedTrueAndSyncedAtBefore(cutoff);
+    }
+
+    private boolean hasUsableWindow(ActiveWindowInfo activeWindow) {
+
+        return activeWindow != null
+                && activeWindow.getWindowTitle() != null
+                && !activeWindow.getWindowTitle().isBlank();
+    }
+
+    private LocalDateTime resolveSafeEndTime(
+            WindowEvent event,
+            LocalDateTime candidate) {
+
+        LocalDateTime endedAt = candidate != null
+                ? candidate
+                : LocalDateTime.now(ZoneOffset.UTC);
+
+        if (endedAt.isBefore(event.getStartedAt())) {
+            return event.getStartedAt();
+        }
+
+        return endedAt;
     }
 
 }

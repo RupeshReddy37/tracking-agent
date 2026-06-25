@@ -7,13 +7,18 @@
   <arguments>-jar "%BASE%\tracking-agent-0.0.1-SNAPSHOT.jar"</arguments>
   <workingdirectory>%BASE%</workingdirectory>
 
-  <env name="TRACKING_SERVER_URL" value="http://localhost:8080"/>
+  <env name="TRACKING_SERVER_URL" value="http://localhost:8081"/>
   <env name="TRACKING_EMPLOYEE_CODE" value="EMP001"/>
   <env name="TRACKING_AGENT_VERSION" value="1.0.0"/>
   <env name="TRACKING_SYNC_ENABLED" value="true"/>
   <env name="TRACKING_SYNC_BATCH_SIZE" value="100"/>
+  <env name="TRACKING_SHUTDOWN_SYNC_TIMEOUT_SECONDS" value="20"/>
+  <env name="TRACKING_RETENTION_DAYS_AFTER_SYNC" value="4"/>
+  <env name="TRACKING_LONG_SESSION_MAX_SECONDS" value="900"/>
 
   <startmode>Automatic</startmode>
+  <stoptimeout>25 sec</stoptimeout>
+  <stopparentprocessfirst>false</stopparentprocessfirst>
   <onfailure action="restart" delay="10 sec"/>
   <onfailure action="restart" delay="30 sec"/>
   <onfailure action="restart" delay="60 sec"/>
