@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import com.company.trackingagent.config.TrackingProperties;
 import com.company.trackingagent.service.persistence.ActivityEventService;
+import com.company.trackingagent.service.persistence.SystemEventService;
 import com.company.trackingagent.service.persistence.WindowEventService;
 
 import lombok.RequiredArgsConstructor;
@@ -21,8 +22,11 @@ public class LocalDataRetentionScheduler {
     private final TrackingProperties trackingProperties;
     private final WindowEventService windowEventService;
     private final ActivityEventService activityEventService;
+    private final SystemEventService systemEventService;
 
-    @Scheduled(initialDelay = 300000, fixedDelay = 21600000)
+    @Scheduled(
+            initialDelayString = "${tracking.retention.initial-delay-ms}",
+            fixedDelayString = "${tracking.retention.fixed-delay-ms}")
     public void execute() {
 
         long retentionDays = Math.max(
@@ -34,12 +38,14 @@ public class LocalDataRetentionScheduler {
 
         long deletedWindowEvents = windowEventService.deleteSyncedBefore(cutoff);
         long deletedActivityEvents = activityEventService.deleteSyncedBefore(cutoff);
+        long deletedSystemEvents = systemEventService.deleteSyncedBefore(cutoff);
 
-        if (deletedWindowEvents > 0 || deletedActivityEvents > 0) {
-            log.info("Deleted synced local events older than {} days: window={}, activity={}",
+        if (deletedWindowEvents > 0 || deletedActivityEvents > 0 || deletedSystemEvents > 0) {
+            log.info("Deleted synced local events older than {} days: window={}, activity={}, system={}",
                     retentionDays,
                     deletedWindowEvents,
-                    deletedActivityEvents);
+                    deletedActivityEvents,
+                    deletedSystemEvents);
         }
     }
 }

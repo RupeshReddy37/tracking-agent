@@ -13,11 +13,14 @@ import com.company.trackingagent.config.TrackingProperties;
 import com.company.trackingagent.dto.ActivityEventSyncItem;
 import com.company.trackingagent.dto.AgentSyncRequest;
 import com.company.trackingagent.dto.AgentSyncResponse;
+import com.company.trackingagent.dto.SystemEventSyncItem;
 import com.company.trackingagent.dto.WindowEventSyncItem;
 import com.company.trackingagent.entity.ActivityEvent;
 import com.company.trackingagent.entity.AgentDeviceState;
+import com.company.trackingagent.entity.SystemEvent;
 import com.company.trackingagent.entity.WindowEvent;
 import com.company.trackingagent.repository.ActivityEventRepository;
+import com.company.trackingagent.repository.SystemEventRepository;
 import com.company.trackingagent.repository.WindowEventRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -33,6 +36,7 @@ public class SyncProcessor {
         private final AgentHttpClient agentHttpClient;
         private final WindowEventRepository windowEventRepository;
         private final ActivityEventRepository activityEventRepository;
+        private final SystemEventRepository systemEventRepository;
 
         public boolean process() {
 
@@ -53,12 +57,22 @@ public class SyncProcessor {
                                 .findBySyncedFalseAndEndedAtIsNotNullOrderByIdAsc(
                                                 PageRequest.of(0, batchSize));
 
-                if (windowEvents.isEmpty() && activityEvents.isEmpty()) {
+                List<SystemEvent> systemEvents = systemEventRepository
+                                .findBySyncedFalseOrderByIdAsc(
+                                                PageRequest.of(0, batchSize));
+
+                if (windowEvents.isEmpty() && activityEvents.isEmpty()
+                                && systemEvents.isEmpty()) {
                         log.debug("No closed events pending sync");
                         return false;
                 }
 
                 try {
+                        log.info("Sync started: windowPending={} activityPending={} systemPending={}",
+                                        windowEvents.size(),
+                                        activityEvents.size(),
+                                        systemEvents.size());
+
                         AgentDeviceState state = agentDeviceStateService.ensureRegistered();
 
                         AgentSyncRequest request = new AgentSyncRequest();
@@ -66,6 +80,7 @@ public class SyncProcessor {
                         request.setDeviceId(state.getServerDeviceId());
                         request.setWindowEvents(toWindowItems(windowEvents));
                         request.setActivityEvents(toActivityItems(activityEvents));
+                        request.setSystemEvents(toSystemItems(systemEvents));
 
                         AgentSyncResponse response = agentHttpClient.sync(request);
 
@@ -75,14 +90,16 @@ public class SyncProcessor {
                                                                 + response.getMessage());
                         }
 
-                        markSynced(windowEvents, activityEvents);
+                        markSynced(windowEvents, activityEvents, systemEvents);
                         agentDeviceStateService.markSyncCompleted(state);
 
-                        log.info("Sync completed. window received={} saved={}, activity received={} saved={}",
+                        log.info("Sync completed. window received={} saved={}, activity received={} saved={}, system received={} saved={}",
                                         response.getReceivedWindowEvents(),
                                         response.getSavedWindowEvents(),
                                         response.getReceivedActivityEvents(),
-                                        response.getSavedActivityEvents());
+                                        response.getSavedActivityEvents(),
+                                        response.getReceivedSystemEvents(),
+                                        response.getSavedSystemEvents());
                         return true;
                 } catch (InterruptedException exception) {
                         Thread.currentThread().interrupt();
@@ -122,6 +139,8 @@ public class SyncProcessor {
                                         item.setDocumentTitle(event.getDocumentTitle());
                                         item.setStartedAt(event.getStartedAt());
                                         item.setEndedAt(event.getEndedAt());
+                                        item.setRecovered(event.isRecovered());
+                                        item.setRecovered(event.isRecovered());
 
                                         return item;
                                 })
@@ -139,6 +158,24 @@ public class SyncProcessor {
                                         item.setStatus(event.getStatus());
                                         item.setStartedAt(event.getStartedAt());
                                         item.setEndedAt(event.getEndedAt());
+                                        item.setRecovered(event.isRecovered());
+                                        item.setRecovered(event.isRecovered());
+
+                                        return item;
+                                })
+                                .toList();
+        }
+
+        private List<SystemEventSyncItem> toSystemItems(
+                        List<SystemEvent> events) {
+
+                return events.stream()
+                                .map(event -> {
+                                        SystemEventSyncItem item = new SystemEventSyncItem();
+
+                                        item.setAgentEventId(event.getId());
+                                        item.setType(event.getType());
+                                        item.setObservedAt(event.getObservedAt());
 
                                         return item;
                                 })
@@ -147,16 +184,20 @@ public class SyncProcessor {
 
         private void markSynced(
                         List<WindowEvent> windowEvents,
-                        List<ActivityEvent> activityEvents) {
+                        List<ActivityEvent> activityEvents,
+                        List<SystemEvent> systemEvents) {
 
                 LocalDateTime syncedAt = LocalDateTime.now(ZoneOffset.UTC);
 
                 windowEvents.forEach(event -> event.setSynced(true));
                 activityEvents.forEach(event -> event.setSynced(true));
+                systemEvents.forEach(event -> event.setSynced(true));
                 windowEvents.forEach(event -> event.setSyncedAt(syncedAt));
                 activityEvents.forEach(event -> event.setSyncedAt(syncedAt));
+                systemEvents.forEach(event -> event.setSyncedAt(syncedAt));
 
                 windowEventRepository.saveAll(windowEvents);
                 activityEventRepository.saveAll(activityEvents);
+                systemEventRepository.saveAll(systemEvents);
         }
 }

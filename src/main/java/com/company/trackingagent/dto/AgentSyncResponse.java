@@ -19,5 +19,9 @@ public class AgentSyncResponse {
 
     private Integer savedActivityEvents;
 
+    private Integer receivedSystemEvents;
+
+    private Integer savedSystemEvents;
+
     private String message;
 }

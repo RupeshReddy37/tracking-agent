@@ -61,7 +61,8 @@ public class WindowEventService {
 
         WindowEvent event = currentSession.get();
 
-        event.setEndedAt(resolveSafeEndTime(event, event.getLastObservedAt()));
+        event.setEndedAt(resolveRecoveredEndTime(event));
+        event.setRecovered(true);
 
         windowEventRepository.save(event);
 
@@ -80,6 +81,7 @@ public class WindowEventService {
         event.setDocumentTitle(activeWindow.getDocumentTitle());
         event.setStartedAt(now);
         event.setLastObservedAt(now);
+        event.setRecovered(false);
 
         WindowEvent savedEvent = windowEventRepository.save(event);
 
@@ -153,6 +155,25 @@ public class WindowEventService {
         }
 
         return endedAt;
+    }
+
+    private LocalDateTime resolveRecoveredEndTime(WindowEvent event) {
+
+        if (event.getLastObservedAt() != null) {
+            return resolveSafeEndTime(event, event.getLastObservedAt());
+        }
+
+        LocalDateTime cappedEndTime = event.getStartedAt()
+                .plusSeconds(Math.max(
+                        60,
+                        trackingProperties.getActivity().getLongSessionMaxSeconds()));
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+
+        if (cappedEndTime.isAfter(now)) {
+            return resolveSafeEndTime(event, now);
+        }
+
+        return resolveSafeEndTime(event, cappedEndTime);
     }
 
 }

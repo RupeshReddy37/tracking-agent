@@ -49,10 +49,9 @@ public class AgentStateManager {
 
             windowStateService.updateWindow(newWindow);
 
-            log.info(
-                    "WINDOW CHANGED : {} -> {}",
-                    agentState.getCurrentWindow(),
-                    newWindow.getWindowTitle());
+            log.debug(
+                    "Foreground window changed: process={}",
+                    newWindow.getProcessName());
 
             agentState.setCurrentWindow(newWindow.identity());
         }
@@ -80,7 +79,7 @@ public class AgentStateManager {
             // activity status changes (ACTIVE <-> IDLE)
             agentState.setSessionStartTime(transitionStartedAt);
 
-            log.info(
+            log.debug(
                     "Activity session started at {}",
                     agentState.getSessionStartTime());
         }

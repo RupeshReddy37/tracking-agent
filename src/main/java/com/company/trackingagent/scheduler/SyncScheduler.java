@@ -16,11 +16,11 @@ public class SyncScheduler {
     private final SyncProcessor syncProcessor;
 
     @Scheduled(
-            initialDelay = 60000,
-            fixedDelay = 120000)
+            initialDelayString = "${tracking.sync.initial-delay-ms}",
+            fixedDelayString = "${tracking.sync.fixed-delay-ms}")
     public void execute() {
 
-        log.info("SYNC SCHEDULER TRIGGERED");
+        log.debug("Sync scheduler triggered");
 
         syncProcessor.process();
 

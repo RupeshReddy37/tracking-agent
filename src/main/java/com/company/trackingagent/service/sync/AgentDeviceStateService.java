@@ -24,8 +24,9 @@ import lombok.extern.slf4j.Slf4j;
 public class AgentDeviceStateService {
 
     private final AgentDeviceStateRepository agentDeviceStateRepository;
-    private final TrackingProperties trackingProperties;
     private final AgentHttpClient agentHttpClient;
+    private final TrackingProperties trackingProperties;
+    private final EmployeeCodeProvider employeeCodeProvider;
 
     @Transactional
     public AgentDeviceState getOrCreateState() {
@@ -44,16 +45,12 @@ public class AgentDeviceStateService {
             return state;
         }
 
-        if (trackingProperties.getEmployeeCode() == null
-                || trackingProperties.getEmployeeCode().isBlank()) {
-            throw new IllegalStateException(
-                    "tracking.employee-code is required before agent sync can register");
-        }
+        String employeeCode = employeeCodeProvider.resolveEmployeeCodeForRegistration();
 
         DeviceRegistrationRequest request =
                 new DeviceRegistrationRequest();
 
-        request.setEmployeeCode(trackingProperties.getEmployeeCode());
+        request.setEmployeeCode(employeeCode);
         request.setAgentDeviceId(state.getAgentDeviceId());
         request.setHostname(resolveHostname());
         request.setOperatingSystem(System.getProperty("os.name"));

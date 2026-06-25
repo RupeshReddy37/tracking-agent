@@ -1,0 +1,80 @@
+2026-06-25 14:46:06.590 [main] INFO  c.c.t.TrackingAgentApplication - Starting TrackingAgentApplication using Java 21.0.11 with PID 19656 (C:\Users\lomad\OneDrive\Desktop\desktop application\tracking-agent\target\classes started by lomad in C:\Users\lomad\OneDrive\Desktop\desktop application\tracking-agent)
+2026-06-25 14:46:06.594 [main] INFO  c.c.t.TrackingAgentApplication - No active profile set, falling back to 1 default profile: "default"
+2026-06-25 14:46:07.954 [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-06-25 14:46:08.121 [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 146 ms. Found 3 JPA repository interfaces.
+2026-06-25 14:46:08.962 [main] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Starting...
+2026-06-25 14:46:09.211 [main] INFO  com.zaxxer.hikari.pool.HikariPool - HikariPool-1 - Added connection org.sqlite.jdbc4.JDBC4Connection@33425811
+2026-06-25 14:46:09.213 [main] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Start completed.
+2026-06-25 14:46:10.076 [main] INFO  liquibase.changelog - Reading from DATABASECHANGELOG
+2026-06-25 14:46:10.352 [main] INFO  liquibase.lockservice - Successfully acquired change log lock
+2026-06-25 14:46:10.352 [main] INFO  liquibase.command - Using deploymentId: 2378968912
+2026-06-25 14:46:10.355 [main] INFO  liquibase.changelog - Reading from DATABASECHANGELOG
+2026-06-25 14:46:10.382 [main] INFO  liquibase.ui - Running Changeset: db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml::007-001-add-window-heartbeat-and-sync-retention-columns::codex
+2026-06-25 14:46:10.471 [main] INFO  liquibase.snapshot - Creating snapshot
+2026-06-25 14:46:10.556 [main] INFO  liquibase.snapshot - Creating snapshot
+2026-06-25 14:46:10.596 [main] INFO  liquibase.changelog - Columns last_observed_at(TIMESTAMP),synced_at(TIMESTAMP) added to window_event
+2026-06-25 14:46:10.600 [main] INFO  liquibase.changelog - Index idx_window_synced_at created
+2026-06-25 14:46:10.608 [main] INFO  liquibase.changelog - ChangeSet db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml::007-001-add-window-heartbeat-and-sync-retention-columns::codex ran successfully in 223ms
+2026-06-25 14:46:10.624 [main] INFO  liquibase.ui - Running Changeset: db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml::007-002-add-activity-heartbeat-and-sync-retention-columns::codex
+2026-06-25 14:46:10.665 [main] INFO  liquibase.snapshot - Creating snapshot
+2026-06-25 14:46:10.729 [main] INFO  liquibase.snapshot - Creating snapshot
+2026-06-25 14:46:10.769 [main] INFO  liquibase.changelog - Columns last_observed_at(TIMESTAMP),synced_at(TIMESTAMP) added to activity_event
+2026-06-25 14:46:10.776 [main] INFO  liquibase.changelog - Index idx_activity_synced_at created
+2026-06-25 14:46:10.787 [main] INFO  liquibase.changelog - ChangeSet db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml::007-002-add-activity-heartbeat-and-sync-retention-columns::codex ran successfully in 161ms
+2026-06-25 14:46:10.801 [main] INFO  liquibase.ui - Running Changeset: db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml::007-003-drop-abandoned-sync-queue::codex
+2026-06-25 14:46:10.808 [main] INFO  liquibase.changelog - Table sync_queue dropped
+2026-06-25 14:46:10.814 [main] INFO  liquibase.changelog - ChangeSet db/changelog/007-add-heartbeat-and-sync-retention-columns.yaml::007-003-drop-abandoned-sync-queue::codex ran successfully in 12ms
+2026-06-25 14:46:10.838 [main] INFO  liquibase.util - UPDATE SUMMARY
+2026-06-25 14:46:10.838 [main] INFO  liquibase.util - Run:                          3
+2026-06-25 14:46:10.838 [main] INFO  liquibase.util - Previously run:               7
+2026-06-25 14:46:10.838 [main] INFO  liquibase.util - Filtered out:                 0
+2026-06-25 14:46:10.838 [main] INFO  liquibase.util - -------------------------------
+2026-06-25 14:46:10.838 [main] INFO  liquibase.util - Total change sets:           10
+2026-06-25 14:46:10.840 [main] INFO  liquibase.util - Update summary generated
+2026-06-25 14:46:10.845 [main] INFO  liquibase.command - Update command completed successfully.
+2026-06-25 14:46:10.846 [main] INFO  liquibase.ui - Liquibase: Update has been successful. Rows affected: 4105
+2026-06-25 14:46:10.855 [main] INFO  liquibase.lockservice - Successfully released change log lock
+2026-06-25 14:46:10.858 [main] INFO  liquibase.command - Command execution complete
+2026-06-25 14:46:12.562 [main] INFO  o.hibernate.jpa.internal.util.LogHelper - HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-06-25 14:46:12.723 [main] INFO  org.hibernate.Version - HHH000412: Hibernate ORM core version 6.6.53.Final
+2026-06-25 14:46:12.816 [main] INFO  o.h.c.internal.RegionFactoryInitiator - HHH000026: Second-level cache disabled
+2026-06-25 14:46:13.484 [main] INFO  o.s.o.j.p.SpringPersistenceUnitInfo - No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-06-25 14:46:13.594 [main] INFO  org.hibernate.orm.connections.pooling - HHH10001005: Database info:
+	Database JDBC URL [Connecting through datasource 'HikariDataSource (HikariPool-1)']
+	Database driver: undefined/unknown
+	Database version: 3.50.3
+	Autocommit mode: undefined/unknown
+	Isolation level: undefined/unknown
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-06-25 14:46:15.335 [main] INFO  o.h.e.t.j.p.i.JtaPlatformInitiator - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-06-25 14:46:15.341 [main] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-06-25 14:46:16.347 [main] INFO  c.c.t.TrackingAgentApplication - Started TrackingAgentApplication in 11.212 seconds (process running for 11.724)
+2026-06-25 14:46:16.351 [main] INFO  c.c.trackingagent.service.TrackerService - Tracker service initialization started: version=1.0.0 syncEnabled=true batchSize=100
+2026-06-25 14:46:16.594 [main] INFO  c.c.t.s.persistence.WindowEventService - Stale window session recovered using last observation: id=522
+2026-06-25 14:46:16.650 [main] INFO  c.c.t.s.persistence.ActivityEventService - Stale activity session recovered using last observation: id=85 status=ACTIVE
+2026-06-25 14:46:16.709 [main] INFO  c.c.trackingagent.service.TrackerService - Tracker service started successfully
+2026-06-25 14:46:26.452 [scheduling-1] INFO  c.c.t.state.AgentStateManager - ACTIVITY STATUS CHANGED : null -> ACTIVE
+2026-06-25 14:47:16.404 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync started: windowPending=7 activityPending=2
+2026-06-25 14:47:17.820 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync completed. window received=7 saved=7, activity received=2 saved=2
+2026-06-25 14:49:17.840 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync started: windowPending=2 activityPending=0
+2026-06-25 14:49:17.926 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync completed. window received=2 saved=2, activity received=0 saved=0
+2026-06-25 14:51:17.941 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync started: windowPending=1 activityPending=0
+2026-06-25 14:51:18.015 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync completed. window received=1 saved=1, activity received=0 saved=0
+2026-06-25 14:53:18.032 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync started: windowPending=1 activityPending=0
+2026-06-25 14:53:18.105 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync completed. window received=1 saved=1, activity received=0 saved=0
+2026-06-25 14:58:17.704 [scheduling-1] INFO  c.c.t.service.state.ActivityStateService - STATE CHANGED : ACTIVE -> IDLE
+2026-06-25 14:58:17.711 [scheduling-1] INFO  c.c.t.s.persistence.ActivityEventService - Switching activity status to IDLE
+2026-06-25 14:58:17.729 [scheduling-1] INFO  c.c.t.state.AgentStateManager - ACTIVITY STATUS CHANGED : ACTIVE -> IDLE
+2026-06-25 14:59:18.140 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync started: windowPending=0 activityPending=1
+2026-06-25 14:59:18.212 [scheduling-1] INFO  c.c.t.service.sync.SyncProcessor - Sync completed. window received=0 saved=0, activity received=1 saved=1
+2026-06-25 15:01:34.182 [scheduling-1] INFO  c.c.t.service.state.ActivityStateService - STATE CHANGED : IDLE -> ACTIVE
+2026-06-25 15:01:34.182 [scheduling-1] INFO  c.c.t.s.persistence.ActivityEventService - Switching activity status to ACTIVE
+2026-06-25 15:01:34.198 [scheduling-1] INFO  c.c.t.state.AgentStateManager - ACTIVITY STATUS CHANGED : IDLE -> ACTIVE
+2026-06-25 15:01:50.805 [SpringApplicationShutdownHook] INFO  c.c.t.listener.ShutdownListener - Application shutdown detected
+2026-06-25 15:01:50.805 [SpringApplicationShutdownHook] INFO  c.c.t.listener.ShutdownCoordinator - Agent shutdown handling started: reason=spring-predestroy
+2026-06-25 15:01:50.832 [SpringApplicationShutdownHook] INFO  c.c.t.service.sync.SyncProcessor - Sync started: windowPending=2 activityPending=2
+2026-06-25 15:01:50.936 [SpringApplicationShutdownHook] INFO  c.c.t.service.sync.SyncProcessor - Sync completed. window received=2 saved=2, activity received=2 saved=2
+2026-06-25 15:01:50.942 [SpringApplicationShutdownHook] INFO  o.s.o.j.LocalContainerEntityManagerFactoryBean - Closing JPA EntityManagerFactory for persistence unit 'default'
+2026-06-25 15:01:50.945 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown initiated...
+2026-06-25 15:01:50.949 [SpringApplicationShutdownHook] INFO  com.zaxxer.hikari.HikariDataSource - HikariPool-1 - Shutdown completed.

@@ -28,42 +28,37 @@ public class ActivityEventService {
     public Optional<ActivityEvent> getCurrentOpenSession() {
 
         return activityEventRepository.findFirstByEndedAtIsNullOrderByIdDesc();
-
     }
 
     @Transactional
     public void closeCurrentSession() {
+
         closeCurrentSession(LocalDateTime.now(ZoneOffset.UTC));
     }
 
     @Transactional
     public void closeCurrentSession(LocalDateTime endedAt) {
 
-        Optional<ActivityEvent> currentSession =
-                getCurrentOpenSession();
+        Optional<ActivityEvent> currentSession = getCurrentOpenSession();
 
         if (currentSession.isEmpty()) {
-
-            log.info("NO OPEN ACTIVITY SESSION FOUND");
-
+            log.debug("No open activity session found");
             return;
         }
 
         ActivityEvent event = currentSession.get();
-
         event.setEndedAt(resolveSafeEndTime(event, endedAt));
 
         activityEventRepository.save(event);
 
-        log.info(
-                "ACTIVITY SESSION CLOSED : id={} status={}",
+        log.debug("Activity session closed: id={} status={}",
                 event.getId(),
                 event.getStatus());
-
     }
 
     @Transactional
     public ActivityEvent startNewSession(ActivityStatus status) {
+
         return startNewSession(
                 status,
                 LocalDateTime.now(ZoneOffset.UTC));
@@ -79,20 +74,19 @@ public class ActivityEventService {
         ActivityEvent event = new ActivityEvent();
 
         event.setStatus(status.name());
-
         event.setStartedAt(startedAt);
         event.setLastObservedAt(startedAt);
-
         event.setEndedAt(null);
-
         event.setSynced(false);
+        event.setRecovered(false);
 
         ActivityEvent savedEvent = activityEventRepository.save(event);
 
-        log.debug("Activity session saved: id={} status={}", savedEvent.getId(), savedEvent.getStatus());
+        log.debug("Activity session saved: id={} status={}",
+                savedEvent.getId(),
+                savedEvent.getStatus());
 
         return savedEvent;
-
     }
 
     @Transactional
@@ -100,30 +94,28 @@ public class ActivityEventService {
             ActivityStatus status,
             LocalDateTime transitionStartedAt) {
 
-        log.info("SWITCHING ACTIVITY STATUS TO : {}", status);
+        log.info("Switching activity status to {}", status);
 
         closeCurrentSession(transitionStartedAt);
-
         startNewSession(status, transitionStartedAt);
-
     }
 
     @Transactional
     public void closeStaleSession() {
 
-        Optional<ActivityEvent> currentSession =
-                getCurrentOpenSession();
+        Optional<ActivityEvent> currentSession = getCurrentOpenSession();
 
         if (currentSession.isPresent()) {
-
             ActivityEvent event = currentSession.get();
 
-            event.setEndedAt(resolveSafeEndTime(event, event.getLastObservedAt()));
+            event.setEndedAt(resolveRecoveredEndTime(event));
+            event.setRecovered(true);
 
             activityEventRepository.save(event);
 
-            log.info("STALE ACTIVITY SESSION RECOVERED : {}", event.getStatus());
-            
+            log.info("Stale activity session recovered using bounded end time: id={} status={}",
+                    event.getId(),
+                    event.getStatus());
         }
     }
 
@@ -172,5 +164,24 @@ public class ActivityEventService {
         }
 
         return endedAt;
+    }
+
+    private LocalDateTime resolveRecoveredEndTime(ActivityEvent event) {
+
+        if (event.getLastObservedAt() != null) {
+            return resolveSafeEndTime(event, event.getLastObservedAt());
+        }
+
+        LocalDateTime cappedEndTime = event.getStartedAt()
+                .plusSeconds(Math.max(
+                        60,
+                        trackingProperties.getActivity().getLongSessionMaxSeconds()));
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+
+        if (cappedEndTime.isAfter(now)) {
+            return resolveSafeEndTime(event, now);
+        }
+
+        return resolveSafeEndTime(event, cappedEndTime);
     }
 }

@@ -14,4 +14,6 @@ public class AgentSyncRequest {
     private List<WindowEventSyncItem> windowEvents;
 
     private List<ActivityEventSyncItem> activityEvents;
+
+    private List<SystemEventSyncItem> systemEvents;
 }

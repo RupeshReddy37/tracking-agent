@@ -22,4 +22,6 @@ public class WindowEventSyncItem {
     private LocalDateTime startedAt;
 
     private LocalDateTime endedAt;
+
+    private Boolean recovered;
 }

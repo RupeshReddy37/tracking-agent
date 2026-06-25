@@ -16,4 +16,6 @@ public class ActivityEventSyncItem {
     private LocalDateTime startedAt;
 
     private LocalDateTime endedAt;
+
+    private Boolean recovered;
 }

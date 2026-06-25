@@ -31,13 +31,11 @@ public class WindowStateService {
             return;
         }
 
-        String oldWindow = windowState.getCurrentWindowTitle();
-
         windowState.setCurrentWindowTitle(newWindowTitle);
 
         windowState.setWindowChangedAt(LocalDateTime.now(java.time.ZoneOffset.UTC));
         windowEventService.switchWindow(newWindow);
 
-        log.info("WINDOW CHANGED : {} -> {}", oldWindow, newWindow.getWindowTitle());
+        log.debug("Window state changed: process={}", newWindow.getProcessName());
     }
 }

@@ -22,14 +22,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AgentHttpClient {
 
-        private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(15);
-
         private final TrackingProperties trackingProperties;
         private final ObjectMapper objectMapper;
-
-        private final HttpClient httpClient = HttpClient.newBuilder()
-                        .connectTimeout(REQUEST_TIMEOUT)
-                        .build();
 
         public DeviceRegistrationResponse registerDevice(
                         DeviceRegistrationRequest request)
@@ -54,16 +48,18 @@ public class AgentHttpClient {
                         throws IOException, InterruptedException {
 
                 String body = objectMapper.writeValueAsString(requestBody);
+                Duration requestTimeout = Duration.ofSeconds(
+                                Math.max(1, trackingProperties.getSync().getRequestTimeoutSeconds()));
 
                 HttpRequest request = HttpRequest.newBuilder()
                                 .uri(URI.create(baseUrl() + path))
-                                .timeout(REQUEST_TIMEOUT)
+                                .timeout(requestTimeout)
                                 .header("Content-Type", "application/json")
                                 .header("Accept", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(body))
                                 .build();
 
-                HttpResponse<String> response = httpClient.send(
+                HttpResponse<String> response = httpClient().send(
                                 request,
                                 HttpResponse.BodyHandlers.ofString());
 
@@ -80,5 +76,14 @@ public class AgentHttpClient {
 
                 return trackingProperties.getServerUrl()
                                 .replaceAll("/+$", "");
+        }
+
+        private HttpClient httpClient() {
+
+                return HttpClient.newBuilder()
+                                .connectTimeout(Duration.ofSeconds(
+                                                Math.max(1, trackingProperties.getSync()
+                                                                .getRequestTimeoutSeconds())))
+                                .build();
         }
 }

@@ -15,7 +15,9 @@ public class ActivityScheduler {
 
     private final ActivityMonitor activityMonitor;
 
-    @Scheduled(initialDelay = 10000, fixedDelay = 5000)
+    @Scheduled(
+            initialDelayString = "${tracking.activity.poll-initial-delay-ms}",
+            fixedDelayString = "${tracking.activity.poll-delay-ms}")
     public void execute() {
 
         log.debug("Activity scheduler triggered");

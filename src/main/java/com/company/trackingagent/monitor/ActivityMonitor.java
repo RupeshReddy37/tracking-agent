@@ -22,8 +22,11 @@ public class ActivityMonitor {
     private final IdleCollector idleCollector;
     private final WindowEventService windowEventService;
     private final ActivityEventService activityEventService;
+    private final SystemEventMonitor systemEventMonitor;
 
     public void monitor() {
+
+        systemEventMonitor.monitor();
 
         ActiveWindowInfo activeWindow = windowCollector.collect();
         long idleSeconds = idleCollector.collect();

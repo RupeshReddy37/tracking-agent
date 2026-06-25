@@ -38,4 +38,7 @@ public class ActivityEvent {
     @Column(name = "synced_at")
     @Convert(converter = LocalDateTimeConverter.class)
     private LocalDateTime syncedAt;
+
+    @Column(nullable = false)
+    private boolean recovered;
 }
