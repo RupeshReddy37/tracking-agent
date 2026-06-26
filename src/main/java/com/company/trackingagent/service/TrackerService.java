@@ -32,7 +32,7 @@ public class TrackerService {
     activityEventService.closeStaleSession();
 
     try {
-        agentDeviceStateService.ensureRegistered();
+        agentDeviceStateService.registerOrRefreshDevice();
     } catch (Exception exception) {
         log.warn("Agent registration not completed during startup: {}", exception.getMessage());
     }

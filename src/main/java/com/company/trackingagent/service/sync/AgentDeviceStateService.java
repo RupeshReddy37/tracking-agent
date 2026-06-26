@@ -47,6 +47,22 @@ public class AgentDeviceStateService {
 
         String employeeCode = employeeCodeProvider.resolveEmployeeCodeForRegistration();
 
+        return registerDevice(state, employeeCode);
+    }
+
+    @Transactional
+    public AgentDeviceState registerOrRefreshDevice() {
+
+        AgentDeviceState state = getOrCreateState();
+        String employeeCode = employeeCodeProvider.resolveEmployeeCodeForRegistration();
+
+        return registerDevice(state, employeeCode);
+    }
+
+    private AgentDeviceState registerDevice(
+            AgentDeviceState state,
+            String employeeCode) {
+
         DeviceRegistrationRequest request =
                 new DeviceRegistrationRequest();
 
@@ -69,13 +85,15 @@ public class AgentDeviceStateService {
             LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
 
             state.setServerDeviceId(response.getDeviceId());
-            state.setRegisteredAt(now);
+            if (state.getRegisteredAt() == null) {
+                state.setRegisteredAt(now);
+            }
             state.setUpdatedAt(now);
 
             AgentDeviceState savedState =
                     agentDeviceStateRepository.save(state);
 
-            log.info("Agent device registered with server device id {}", savedState.getServerDeviceId());
+            log.info("Agent device registered/refreshed with server device id {}", savedState.getServerDeviceId());
 
             return savedState;
         } catch (InterruptedException exception) {

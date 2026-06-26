@@ -140,7 +140,6 @@ public class SyncProcessor {
                                         item.setStartedAt(event.getStartedAt());
                                         item.setEndedAt(event.getEndedAt());
                                         item.setRecovered(event.isRecovered());
-                                        item.setRecovered(event.isRecovered());
 
                                         return item;
                                 })
@@ -158,7 +157,6 @@ public class SyncProcessor {
                                         item.setStatus(event.getStatus());
                                         item.setStartedAt(event.getStartedAt());
                                         item.setEndedAt(event.getEndedAt());
-                                        item.setRecovered(event.isRecovered());
                                         item.setRecovered(event.isRecovered());
 
                                         return item;
